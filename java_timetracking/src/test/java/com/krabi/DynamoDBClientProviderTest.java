@@ -1,7 +1,8 @@
 package com.krabi;
 
+import java.util.Optional;
+
 import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertSame;
 import org.junit.jupiter.api.Test;
 
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
@@ -9,15 +10,19 @@ import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 class DynamoDBClientProviderTest {
 
     @Test
-    void getClient_ShouldReturnNonNullClient() {
-        DynamoDbClient client = DynamoDBClientProvider.getClient();
-        assertNotNull(client);
+    void dynamoDbClient_ShouldReturnNonNullClient_WithDefaults() {
+        DynamoDBClientProvider provider = new DynamoDBClientProvider(Optional.empty(), Optional.empty());
+        try (DynamoDbClient client = provider.dynamoDbClient()) {
+            assertNotNull(client);
+        }
     }
 
     @Test
-    void getClient_ShouldReturnSameInstance_OnMultipleCalls() {
-        DynamoDbClient client1 = DynamoDBClientProvider.getClient();
-        DynamoDbClient client2 = DynamoDBClientProvider.getClient();
-        assertSame(client1, client2);
+    void dynamoDbClient_ShouldReturnNonNullClient_WithEndpointOverride() {
+        DynamoDBClientProvider provider = new DynamoDBClientProvider(
+                Optional.of("http://localhost:8000"), Optional.of("eu-north-1"));
+        try (DynamoDbClient client = provider.dynamoDbClient()) {
+            assertNotNull(client);
+        }
     }
 }

@@ -28,8 +28,8 @@ import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.GetItemResponse;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
-import software.amazon.awssdk.services.dynamodb.model.ScanRequest;
-import software.amazon.awssdk.services.dynamodb.model.ScanResponse;
+import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
+import software.amazon.awssdk.services.dynamodb.model.QueryResponse;
 
 @ExtendWith(MockitoExtension.class)
 class TaskServiceTest {
@@ -187,13 +187,22 @@ class TaskServiceTest {
         item1.put("task", AttributeValue.builder().s("Coding").build());
         item1.put("username", AttributeValue.builder().s("user1").build());
 
-        ScanResponse response = ScanResponse.builder().items(List.of(item1)).build();
-        when(dynamoDbClient.scan(any(ScanRequest.class))).thenReturn(response);
+        QueryResponse response = QueryResponse.builder().items(List.of(item1)).build();
+        when(dynamoDbClient.queryPaginator(any(QueryRequest.class))).thenCallRealMethod();
+        when(dynamoDbClient.query(any(QueryRequest.class))).thenReturn(response);
 
         List<Task> results = taskService.listTasks("user1");
 
         assertEquals(1, results.size());
         assertEquals("Project A", results.get(0).project());
+
+        ArgumentCaptor<QueryRequest> captor = ArgumentCaptor.forClass(QueryRequest.class);
+        verify(dynamoDbClient).query(captor.capture());
+        QueryRequest request = captor.getValue();
+        assertEquals("Tasks", request.tableName());
+        assertEquals("username-index", request.indexName());
+        assertEquals("username = :username", request.keyConditionExpression());
+        assertEquals("user1", request.expressionAttributeValues().get(":username").s());
     }
 
     @Test
@@ -202,16 +211,17 @@ class TaskServiceTest {
 
         assertTrue(results.isEmpty());
         // Should not even call DynamoDB
-        verify(dynamoDbClient, never()).scan(any(ScanRequest.class));
+        verify(dynamoDbClient, never()).query(any(QueryRequest.class));
     }
 
     @Test
     void listTasks_ShouldThrowRuntimeException_WhenDynamoDbException() {
-        DynamoDbException dbException = createDynamoDbException("Scan failed");
-        when(dynamoDbClient.scan(any(ScanRequest.class))).thenThrow(dbException);
+        DynamoDbException dbException = createDynamoDbException("Query failed");
+        when(dynamoDbClient.queryPaginator(any(QueryRequest.class))).thenCallRealMethod();
+        when(dynamoDbClient.query(any(QueryRequest.class))).thenThrow(dbException);
 
         RuntimeException thrown = assertThrows(RuntimeException.class, () -> taskService.listTasks("user1"));
-        assertEquals("Scan failed", thrown.getMessage());
+        assertEquals("Query failed", thrown.getMessage());
     }
 
     @Test
@@ -246,8 +256,9 @@ class TaskServiceTest {
 
     @Test
     void listTasks_ShouldReturnEmptyList_WhenNoTasks() {
-        ScanResponse response = ScanResponse.builder().items(List.of()).build();
-        when(dynamoDbClient.scan(any(ScanRequest.class))).thenReturn(response);
+        QueryResponse response = QueryResponse.builder().items(List.of()).build();
+        when(dynamoDbClient.queryPaginator(any(QueryRequest.class))).thenCallRealMethod();
+        when(dynamoDbClient.query(any(QueryRequest.class))).thenReturn(response);
 
         List<Task> results = taskService.listTasks("user1");
 

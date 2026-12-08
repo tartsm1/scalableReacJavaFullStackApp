@@ -1,6 +1,6 @@
 # Full-Stack Time Tracking Application - Production-Ready & Cloud-Native
 
-A modern, scalable time tracking application built for performance and enterprise-grade deployment. Features a dynamic **React TypeScript frontend** and a robust, **stateless Java Vert.x backend** with comprehensive testing and containerization.
+A modern, scalable time tracking application built for performance and enterprise-grade deployment. Features a dynamic **React TypeScript frontend** and a robust, **stateless Java Quarkus backend** with comprehensive testing and containerization.
 
 ## 🚀 Key Features
 
@@ -9,16 +9,16 @@ A modern, scalable time tracking application built for performance and enterpris
 - **CI/CD Pipeline**: AWS CodeBuild integration with automated Docker image builds and ECR deployment
 - **Secure Authentication**: AWS Cognito with JWT token-based authentication and role-based access control
 - **High-Performance Database**: AWS DynamoDB for massive scalability and low-latency operations
-- **Comprehensive Testing**: 48 Java unit tests (JUnit 5 + Mockito) with 100% pass rate
-- **Modern Stack**: Java 25 with Vert.x 5.0, React 18 with TypeScript, Material-UI
-- **Small Footprint**: Java Vert.x framework optimized for minimal memory usage and fast performance
+- **Comprehensive Testing**: 46 Java tests (JUnit 5 + Mockito + REST Assured) with 100% pass rate
+- **Modern Stack**: Java 25 with Quarkus 3.37, React 18 with TypeScript, Material-UI
+- **Small Footprint**: Quarkus framework optimized for fast startup and minimal memory usage
 
 ## 🏗️ Architecture Overview
 
 The application follows a modern microservices architecture with complete separation of concerns:
 
 - **Frontend**: React 18 + TypeScript + Material-UI + **Vite**, served via Nginx in production
-- **Backend**: Java 25 + Vert.x (non-blocking, event-driven), packaged as executable JAR
+- **Backend**: Java 25 + Quarkus (Quarkus REST on virtual threads), packaged as a Quarkus fast-jar
 - **Authentication**: AWS Cognito User Pools with JWT validation
 - **Database**: AWS DynamoDB with SDK v2
 - **Containerization**: Multi-stage Docker builds for optimized image sizes
@@ -183,11 +183,11 @@ cd java_timetracking
    - Client initialization
    - Configuration setup
 
-6. **MainVerticleTest** (8 tests)
-   - Server initialization and route registration
-   - Graceful shutdown logic
+6. **TaskResourceTest** (6 tests)
+   - REST endpoints tested end-to-end with `@QuarkusTest`
+   - Status codes and error responses
 
-**Technologies**: JUnit 5, Mockito, Vert.x JUnit 5 integration
+**Technologies**: JUnit 5, Mockito, Quarkus JUnit 5 (`@QuarkusTest`), REST Assured
 
 ### React Frontend Tests
 
@@ -389,9 +389,9 @@ For issues and questions:
 
 For more security information, see the AWS Cognito documentation. 
 
-# Java Vertex Server with DynamoDB and AWS Cognito Authentication
+# Java Quarkus Server with DynamoDB and AWS Cognito Authentication
 
-This is a Java Vert.x server application that provides a REST API for task management with AWS DynamoDB storage and AWS Cognito User Pools authentication.
+This is a Java Quarkus server application that provides a REST API for task management with AWS DynamoDB storage and AWS Cognito User Pools authentication.
 
 ## Features
 
@@ -400,7 +400,8 @@ This is a Java Vert.x server application that provides a REST API for task manag
 - AWS Cognito User Pools authentication
 - JWT token validation
 - Role-based access control
-- Executable JAR with all dependencies included
+- Runnable Quarkus fast-jar (`build/quarkus-app/`)
+- Dev mode with live reload (`./gradlew quarkusDev`)
 
 ## Prerequisites
 
@@ -418,25 +419,39 @@ The application uses the following environment variables from  `env_dev` for AWS
 
 - `DYNAMODB_ENDPOINT=http://localhost:8000` DynamoDB endpoint for dev env
 - `dev=true` Disables auhtentification for development in backend
-- `port=8888` Vert.x server port and host
+- `port=8888` Quarkus HTTP server port and host
 - `host=localhost`
 
 ## Building the Application
 
 ```bash
-./gradlew shadowJar
+./gradlew build
 ```
 
-This creates an executable JAR file at `build/libs/java_timetracking-1.0.0.jar`
+This creates a Quarkus fast-jar in `build/quarkus-app/`. Start it with `quarkus-run.jar`, and deploy the whole `build/quarkus-app/` directory, not only the JAR.
+
+For the EC2 AMI deployment (`buildspec-ami.yml`) build a single self-contained uber-jar instead:
+
+```bash
+./gradlew build -Dquarkus.package.jar.type=uber-jar -Dquarkus.package.jar.add-runner-suffix=false -Dquarkus.package.output-name=java_timetracking-1.0.0
+java -jar build/java_timetracking-1.0.0.jar
+```
 
 ## Running the Application
 
 ### Without Authentication (Development)
 
-If you set dev=true environment variable, the backend will run without authentication:
+If you set dev=true environment variable, the backend will run without authentication.
+For development use Quarkus dev mode (live reload, debugger on port 5005). It reads the variables from `java_timetracking/.env`, a symlink to `env_dev`:
 
 ```bash
-java -jar build/libs/java_timetracking-1.0.0.jar
+./gradlew quarkusDev
+```
+
+Or run the built application:
+
+```bash
+java -jar build/quarkus-app/quarkus-run.jar
 ```
 
 ### With Authentication (Production)
@@ -452,7 +467,7 @@ export DYNAMODB_ENDPOINT=http://localhost:8000
 export port=80
 export host=127.0.0.1
 
-java -jar build/libs/java_timetracking-1.0.0.jar
+java -jar build/quarkus-app/quarkus-run.jar
 ```
 
 ## API Endpoints
@@ -521,18 +536,18 @@ All API endpoints are prefixed with `/api`.
 ./gradlew test
 ```
 
-**Test Results**: 48 tests across 6 test suites
+**Test Results**: 46 tests across 6 test suites
 - ✅ AuthMiddlewareTest: 9 tests
 - ✅ TaskServiceTest: 15 tests  
 - ✅ TaskTest: 10 tests
 - ✅ CognitoAuthServiceTest: 4 tests
 - ✅ DynamoDBClientProviderTest: 2 tests
-- ✅ MainVerticleTest: 8 tests
+- ✅ TaskResourceTest: 6 tests
 
 ### Building without Tests
 
 ```bash
-./gradlew shadowJar -x test
+./gradlew build -x test
 ```
 
 ### Docker Build
@@ -551,23 +566,25 @@ docker run -p 8888:8888 \
 
 ## Architecture
 
-- **MainVerticle**: Main application entry point and HTTP server setup
+- **TaskResource**: Quarkus REST endpoints under `/api`
+- **AuthenticationFilter** / **@Secured**: Request filter that authenticates protected endpoints
+- **GlobalExceptionMapper**: Maps unexpected errors to JSON error responses
 - **TaskService**: Business logic for task operations with DynamoDB
 - **CognitoAuthService**: AWS Cognito authentication and JWT validation
-- **AuthMiddleware**: HTTP middleware for authentication and authorization
-- **DynamoDBClientProvider**: AWS DynamoDB client configuration
+- **AuthMiddleware**: Authentication and authorization logic used by the filter
+- **DynamoDBClientProvider**: CDI producer for the AWS DynamoDB client
 
 ## Technology Stack
 
 ### Backend
 - **Java**: 25 (LTS)
-- **Framework**: Vert.x 5.0 (non-blocking, event-driven)
-- **Build Tool**: Gradle 9.0 with Shadow plugin for fat JAR
+- **Framework**: Quarkus 3.37.1 (Quarkus REST, ArC CDI, virtual threads)
+- **Build Tool**: Gradle 9 with the Quarkus plugin (fast-jar packaging)
 - **AWS SDK**: 2.40 (DynamoDB, Cognito)
 - **Authentication**: Auth0 JWT 4.4.0 + JWKS RSA 0.22.1
-- **JSON Processing**: Jackson 2.17.1
-- **Logging**: SLF4J 2.0.13 + Logback 1.5.19
-- **Testing**: JUnit 5.10.2, Mockito 5.11.0
+- **JSON Processing**: Jackson (quarkus-rest-jackson)
+- **Logging**: SLF4J API on Quarkus logging (JBoss LogManager)
+- **Testing**: JUnit 5 (quarkus-junit5), Mockito 5.23.0, REST Assured
 
 ### Frontend
 - **React**: 18.3.1
@@ -591,7 +608,7 @@ docker run -p 8888:8888 \
 
 ## Dependencies
 
-- Vert.x Core and Web for HTTP server
+- Quarkus REST (Jackson) and ArC CDI for the HTTP server
 - AWS SDK for DynamoDB and Cognito
 - Auth0 JWT library for token validation
 - Jackson for JSON processing

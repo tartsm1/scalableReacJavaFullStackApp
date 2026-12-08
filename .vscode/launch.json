@@ -5,12 +5,13 @@
     "version": "0.2.0",
     "configurations": [
         {
+            // Runs `gradlew quarkusDev` and attaches the debugger to it.
             "type": "java",
             "name": "java app",
-            "request": "launch",
-            "mainClass": "com.krabi.MainVerticle",
-            "projectName": "java_timetracking",
-            "envFile": "${workspaceFolder}/env_dev"
+            "request": "attach",
+            "hostName": "localhost",
+            "port": 5005,
+            "preLaunchTask": "quarkus:dev"
         },
         {
             "type": "node",

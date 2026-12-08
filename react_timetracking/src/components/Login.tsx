@@ -96,12 +96,12 @@ const Login: React.FC<LoginProps> = ({ onSwitchToSignUp, onSwitchToForgotPasswor
               {isLoading ? 'Signing In...' : 'Sign In'}
             </Button>
             <Grid container>
-              <Grid item xs>
+              <Grid size="grow">
                 <Link component="button" variant="body2" onClick={onSwitchToForgotPassword}>
                   Forgot password?
                 </Link>
               </Grid>
-              <Grid item>
+              <Grid size="auto">
                 <Link component="button" variant="body2" onClick={onSwitchToSignUp}>
                   {"Don't have an account? Sign Up"}
                 </Link>

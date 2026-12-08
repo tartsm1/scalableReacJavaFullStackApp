@@ -122,11 +122,11 @@ function App() {
 
   return (
     <Container maxWidth="md" sx={{ py: 4 }}>
-      <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
-        <Typography variant="h3" fontWeight={700} color="primary">
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+        <Typography variant="h3" color="primary" sx={{ fontWeight: 700 }}>
           Time Tracking
         </Typography>
-        <Box display="flex" alignItems="center" gap={2}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
           {user && (
             <Typography variant="body2" color="text.secondary">
               Welcome, {user.username}!
@@ -146,7 +146,7 @@ function App() {
       <Typography variant="subtitle1" align="center" color="text.secondary" gutterBottom>
         Track your daily work by project and task. Stay productive!
       </Typography>
-      <Box display="flex" justifyContent="center" gap={2} mb={3}>
+      <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2, mb: 3 }}>
         <Button variant="contained" color="secondary" startIcon={<AddIcon />} onClick={() => handleOpen()} disabled={loading}>
           Add Task
         </Button>
@@ -162,7 +162,7 @@ function App() {
       </Box>
 
       {loading ? (
-        <Box display="flex" justifyContent="center" alignItems="center" minHeight="40vh">
+        <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '40vh' }}>
           <CircularProgress size={60} color="primary" />
         </Box>
       ) : (
@@ -170,14 +170,14 @@ function App() {
           {/* Monthly Report Section */}
           {showReport && (
             <Paper elevation={2} sx={{ p: 3, mb: 4, backgroundColor: '#f8f9fa' }}>
-              <Typography variant="h5" fontWeight={600} color="primary" gutterBottom>
+              <Typography variant="h5" color="primary" gutterBottom sx={{ fontWeight: 600 }}>
                 Monthly Report - {new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
               </Typography>
               
               {/* Summary Cards */}
-              <Box display="flex" gap={2} mb={3} flexWrap="wrap">
+              <Box sx={{ display: 'flex', gap: 2, mb: 3, flexWrap: 'wrap' }}>
                 <Paper elevation={1} sx={{ p: 2, minWidth: 120, textAlign: 'center', backgroundColor: '#e3f2fd' }}>
-                  <Typography variant="h6" color="primary" fontWeight={600}>
+                  <Typography variant="h6" color="primary" sx={{ fontWeight: 600 }}>
                     {monthlySummary.totalHours.toFixed(1)}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
@@ -185,7 +185,7 @@ function App() {
                   </Typography>
                 </Paper>
                 <Paper elevation={1} sx={{ p: 2, minWidth: 120, textAlign: 'center', backgroundColor: '#f3e5f5' }}>
-                  <Typography variant="h6" color="secondary" fontWeight={600}>
+                  <Typography variant="h6" color="secondary" sx={{ fontWeight: 600 }}>
                     {monthlySummary.taskCount}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
@@ -193,7 +193,7 @@ function App() {
                   </Typography>
                 </Paper>
                 <Paper elevation={1} sx={{ p: 2, minWidth: 120, textAlign: 'center', backgroundColor: '#e8f5e8' }}>
-                  <Typography variant="h6" color="success.main" fontWeight={600}>
+                  <Typography variant="h6" color="success.main" sx={{ fontWeight: 600 }}>
                     {Object.keys(monthlySummary.projectSummary).length}
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
@@ -203,15 +203,15 @@ function App() {
               </Box>
 
               {/* Project Summary */}
-              <Typography variant="h6" fontWeight={600} gutterBottom>
+              <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
                 Hours by Project
               </Typography>
-              <Box mb={3}>
+              <Box sx={{ mb: 3 }}>
                 {Object.entries(monthlySummary.projectSummary)
                   .sort(([,a], [,b]) => b - a)
                   .map(([project, hours]) => (
-                    <Box key={project} display="flex" justifyContent="space-between" alignItems="center" py={1}>
-                      <Typography variant="body1" fontWeight={500} color="primary">
+                    <Box key={project} sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', py: 1 }}>
+                      <Typography variant="body1" color="primary" sx={{ fontWeight: 500 }}>
                         {project}
                       </Typography>
                       <Chip label={`${hours.toFixed(1)}h`} color="success" size="small" />
@@ -222,11 +222,11 @@ function App() {
               <Divider sx={{ my: 2 }} />
 
               {/* All Month Tasks */}
-              <Typography variant="h6" fontWeight={600} gutterBottom>
+              <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
                 All Tasks This Month
               </Typography>
               {currentMonthTasks.length === 0 ? (
-                <Typography color="text.disabled" align="center" py={2}>
+                <Typography color="text.disabled" align="center" sx={{ py: 2 }}>
                   No tasks for this month yet.
                 </Typography>
               ) : (
@@ -237,7 +237,7 @@ function App() {
                       <ListItem key={task.id} divider>
                         <ListItemText
                           primary={
-                            <Box display="flex" justifyContent="space-between" alignItems="center">
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                               <Box>
                                 <b style={{ color: '#1976d2' }}>{task.project}</b> — <span style={{ color: '#43a047' }}>{task.task}</span>
                               </Box>
@@ -267,7 +267,7 @@ function App() {
               <Typography align="center" color="text.disabled">No tasks yet. Add your first!</Typography>
             )}
             {Object.entries(grouped).sort((a, b) => b[0].localeCompare(a[0])).map(([date, dayTasks]) => (
-              <Box key={date} mb={4}>
+              <Box key={date} sx={{ mb: 4 }}>
                 <Chip label={date} color="primary" sx={{ fontWeight: 600, fontSize: 16, mb: 1 }} />
                 <List>
                   {(dayTasks as Task[]).map((t, i) => (
@@ -331,7 +331,7 @@ function App() {
             onChange={handleChange}
             fullWidth
             required
-            InputLabelProps={{ shrink: true }}
+            slotProps={{ inputLabel: { shrink: true } }}
             disabled={loading}
           />
           <TextField
@@ -343,7 +343,7 @@ function App() {
             onChange={handleNumberChange}
             fullWidth
             required
-            inputProps={{ min: 0.25, step: 0.25 }}
+            slotProps={{ htmlInput: { min: 0.25, step: 0.25 } }}
             color="warning"
             disabled={loading}
           />

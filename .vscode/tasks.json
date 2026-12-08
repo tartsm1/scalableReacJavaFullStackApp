@@ -1,0 +1,27 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            // Starts Quarkus dev mode (live reload, debug port 5005).
+            // Env vars come from java_timetracking/.env (symlink to ../env_dev).
+            "label": "quarkus:dev",
+            "type": "shell",
+            "command": "./gradlew quarkusDev",
+            "options": {
+                "cwd": "${workspaceFolder}/java_timetracking"
+            },
+            "isBackground": true,
+            "problemMatcher": {
+                "owner": "quarkus",
+                "pattern": {
+                    "regexp": "^\\b\\B$"
+                },
+                "background": {
+                    "activeBegins": true,
+                    "beginsPattern": "Starting a Gradle Daemon|> Task|Listening for transport",
+                    "endsPattern": "Listening for transport dt_socket at address: 5005|Listening on: http"
+                }
+            }
+        }
+    ]
+}

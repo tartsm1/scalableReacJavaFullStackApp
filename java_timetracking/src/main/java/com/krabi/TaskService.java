@@ -8,20 +8,25 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import software.amazon.awssdk.services.dynamodb.DynamoDbClient;
 import software.amazon.awssdk.services.dynamodb.model.AttributeValue;
 import software.amazon.awssdk.services.dynamodb.model.DeleteItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.DynamoDbException;
 import software.amazon.awssdk.services.dynamodb.model.GetItemRequest;
 import software.amazon.awssdk.services.dynamodb.model.PutItemRequest;
-import software.amazon.awssdk.services.dynamodb.model.ScanRequest;
+import software.amazon.awssdk.services.dynamodb.model.QueryRequest;
 
+@ApplicationScoped
 public class TaskService {
 
     private final DynamoDbClient dynamoDbClient;
     private static final String TABLE_NAME = "Tasks";
+    private static final String USERNAME_INDEX = "username-index";
     private static final Logger logger = LoggerFactory.getLogger(TaskService.class);
 
+    @Inject
     public TaskService(DynamoDbClient dynamoDbClient) {
         this.dynamoDbClient = dynamoDbClient;
     }
@@ -64,18 +69,19 @@ public class TaskService {
             logger.warn("listTasks called with null username, returning empty list");
             return List.of();
         }
-        // in real production app use always Query instead Scan!!!
+        // Queries the username-index GSI (eventually consistent) instead of
+        // scanning the whole table; the paginator follows all result pages.
         Map<String, AttributeValue> expressionAttributeValues = Map.of(
                 ":username", AttributeValue.builder().s(userNameFromCtx).build());
-        ScanRequest request = ScanRequest.builder()
+        QueryRequest request = QueryRequest.builder()
                 .tableName(TABLE_NAME)
-                .filterExpression("username = :username")
+                .indexName(USERNAME_INDEX)
+                .keyConditionExpression("username = :username")
                 .expressionAttributeValues(expressionAttributeValues)
                 .build();
         List<Task> tasks = new ArrayList<>();
         try {
-            List<Map<String, AttributeValue>> items = dynamoDbClient.scan(request).items();
-            for (Map<String, AttributeValue> item : items) {
+            for (Map<String, AttributeValue> item : dynamoDbClient.queryPaginator(request).items()) {
                 tasks.add(fromItem(item));
             }
         } catch (DynamoDbException e) {
